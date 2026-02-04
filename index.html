@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Calculator Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #000;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .calc-container {
+            width: 100%;
+            max-width: 400px;
+            background: #000;
+            padding: 20px;
+            border-radius: 40px;
+            position: relative;
+        }
+
+        .display-area {
+            height: 220px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            padding: 20px;
+            word-break: break-all;
+        }
+
+        .history-text {
+            color: #888;
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+            min-height: 1.5rem;
+        }
+
+        .main-display {
+            font-size: 5rem;
+            font-weight: 300;
+            transition: all 0.2s;
+        }
+
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .btn {
+            aspect-ratio: 1/1;
+            border-radius: 50%;
+            border: none;
+            font-size: 1.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: filter 0.2s, transform 0.1s;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn:active {
+            filter: brightness(1.5);
+            transform: scale(0.95);
+        }
+
+        /* Colors based on iPhone style */
+        .btn-gray { background-color: #a5a5a5; color: black; }
+        .btn-dark { background-color: #333333; color: white; }
+        .btn-orange { background-color: #ff9f0a; color: white; }
+        .btn-double { grid-column: span 2; aspect-ratio: auto; border-radius: 50px; justify-content: flex-start; padding-right: 30px; }
+
+        /* Smart Panel */
+        .smart-panel {
+            position: absolute;
+            top: 20px;
+            left: -100px;
+            width: 80px;
+            background: #1c1c1e;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 15px 5px;
+            transition: left 0.3s;
+        }
+
+        .calc-container:hover .smart-panel {
+            left: -90px;
+        }
+
+        .smart-icon {
+            color: #ff9f0a;
+            font-size: 1.5rem;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        /* Modal for History and Settings */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 100;
+            padding: 40px 20px;
+        }
+
+        .history-list {
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            border-bottom: 1px solid #333;
+            padding: 15px 0;
+            text-align: left;
+        }
+
+        @media (max-width: 500px) {
+            .smart-panel {
+                left: 20px;
+                top: -60px;
+                flex-direction: row;
+                width: auto;
+                height: 50px;
+                padding: 5px 20px;
+            }
+            .calc-container:hover .smart-panel {
+                left: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calc-container">
+        <!-- Smart Side Menu -->
+        <div class="smart-panel">
+            <div class="smart-icon" onclick="toggleHistory()" title="السجل"><i class="fas fa-history"></i></div>
+            <div class="smart-icon" onclick="toggleScientific()" title="علمية"><i class="fas fa-flask"></i></div>
+            <div class="smart-icon" onclick="copyResult()" title="نسخ"><i class="fas fa-copy"></i></div>
+        </div>
+
+        <div class="display-area">
+            <div id="history-display" class="history-text"></div>
+            <div id="display" class="main-display">0</div>
+        </div>
+
+        <div class="buttons-grid" id="calc-buttons">
+            <!-- Row 1 -->
+            <button class="btn btn-gray" onclick="clearDisplay()">AC</button>
+            <button class="btn btn-gray" onclick="toggleSign()">+/-</button>
+            <button class="btn btn-gray" onclick="percentage()">%</button>
+            <button class="btn btn-orange" onclick="setOperator('/')">÷</button>
+            
+            <!-- Row 2 -->
+            <button class="btn btn-dark" onclick="appendNumber('7')">7</button>
+            <button class="btn btn-dark" onclick="appendNumber('8')">8</button>
+            <button class="btn btn-dark" onclick="appendNumber('9')">9</button>
+            <button class="btn btn-orange" onclick="setOperator('*')">×</button>
+            
+            <!-- Row 3 -->
+            <button class="btn btn-dark" onclick="appendNumber('4')">4</button>
+            <button class="btn btn-dark" onclick="appendNumber('5')">5</button>
+            <button class="btn btn-dark" onclick="appendNumber('6')">6</button>
+            <button class="btn btn-orange" onclick="setOperator('-')">−</button>
+            
+            <!-- Row 4 -->
+            <button class="btn btn-dark" onclick="appendNumber('1')">1</button>
+            <button class="btn btn-dark" onclick="appendNumber('2')">2</button>
+            <button class="btn btn-dark" onclick="appendNumber('3')">3</button>
+            <button class="btn btn-orange" onclick="setOperator('+')">+</button>
+            
+            <!-- Row 5 -->
+            <button class="btn btn-dark btn-double" onclick="appendNumber('0')">0</button>
+            <button class="btn btn-dark" onclick="appendNumber('.')">.</button>
+            <button class="btn btn-orange" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="history-modal" class="modal">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">سجل العمليات</h2>
+            <button onclick="toggleHistory()" class="text-orange-500">إغلاق</button>
+        </div>
+        <div id="history-items" class="history-list">
+            <!-- Items injected here -->
+        </div>
+        <button onclick="clearHistory()" class="mt-4 w-full py-3 bg-red-600 rounded-xl">مسح السجل</button>
+    </div>
+
+    <script>
+        let currentInput = '0';
+        let previousInput = '';
+        let operator = null;
+        let shouldResetScreen = false;
+        let history = JSON.parse(localStorage.getItem('calcHistory')) || [];
+
+        const displayElement = document.getElementById('display');
+        const historyDisplay = document.getElementById('history-display');
+
+        function updateDisplay() {
+            // Adjust font size based on length
+            if (currentInput.length > 6) {
+                displayElement.style.fontSize = '3rem';
+            } else if (currentInput.length > 9) {
+                displayElement.style.fontSize = '2rem';
+            } else {
+                displayElement.style.fontSize = '5rem';
+            }
+            displayElement.innerText = formatNumber(currentInput);
+        }
+
+        function formatNumber(num) {
+            if (num === 'Error') return num;
+            const parts = num.toString().split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            return parts.join('.');
+        }
+
+        function appendNumber(number) {
+            if (currentInput === '0' || shouldResetScreen) {
+                currentInput = number;
+                shouldResetScreen = false;
+            } else {
+                if (currentInput.length < 12) {
+                    if (number === '.' && currentInput.includes('.')) return;
+                    currentInput += number;
+                }
+            }
+            updateDisplay();
+        }
+
+        function clearDisplay() {
+            currentInput = '0';
+            previousInput = '';
+            operator = null;
+            historyDisplay.innerText = '';
+            updateDisplay();
+        }
+
+        function toggleSign() {
+            currentInput = (parseFloat(currentInput) * -1).toString();
+            updateDisplay();
+        }
+
+        function percentage() {
+            currentInput = (parseFloat(currentInput) / 100).toString();
+            updateDisplay();
+        }
+
+        function setOperator(op) {
+            if (operator !== null) calculate();
+            previousInput = currentInput;
+            operator = op;
+            shouldResetScreen = true;
+            historyDisplay.innerText = `${formatNumber(previousInput)} ${getOpSymbol(op)}`;
+        }
+
+        function getOpSymbol(op) {
+            const symbols = {'+': '+', '-': '−', '*': '×', '/': '÷'};
+            return symbols[op] || op;
+        }
+
+        function calculate() {
+            if (operator === null || shouldResetScreen) return;
+            
+            let result;
+            const prev = parseFloat(previousInput);
+            const current = parseFloat(currentInput);
+
+            switch (operator) {
+                case '+': result = prev + current; break;
+                case '-': result = prev - current; break;
+                case '*': result = prev * current; break;
+                case '/': 
+                    if (current === 0) {
+                        result = 'Error';
+                    } else {
+                        result = prev / current;
+                    }
+                    break;
+                default: return;
+            }
+
+            // Save to history
+            if (result !== 'Error') {
+                const historyEntry = {
+                    expression: `${previousInput} ${getOpSymbol(operator)} ${currentInput}`,
+                    result: result
+                };
+                history.unshift(historyEntry);
+                if (history.length > 20) history.pop();
+                localStorage.setItem('calcHistory', JSON.stringify(history));
+            }
+
+            currentInput = result.toString();
+            operator = null;
+            shouldResetScreen = true;
+            historyDisplay.innerText = '';
+            updateDisplay();
+        }
+
+        // Smart Features
+        function toggleHistory() {
+            const modal = document.getElementById('history-modal');
+            const itemsContainer = document.getElementById('history-items');
+            
+            if (modal.style.display === 'block') {
+                modal.style.display = 'none';
+            } else {
+                itemsContainer.innerHTML = history.map(item => `
+                    <div class="history-item">
+                        <div class="text-gray-400 text-sm">${item.expression}</div>
+                        <div class="text-2xl text-orange-500 font-bold">= ${formatNumber(item.result)}</div>
+                    </div>
+                `).join('') || '<p class="text-center text-gray-500 mt-10">لا يوجد سجل حتى الآن</p>';
+                modal.style.display = 'block';
+            }
+        }
+
+        function clearHistory() {
+            history = [];
+            localStorage.removeItem('calcHistory');
+            toggleHistory();
+            toggleHistory(); // Refresh
+        }
+
+        function copyResult() {
+            const el = document.createElement('textarea');
+            el.value = currentInput;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            
+            // Show feedback
+            const originalColor = displayElement.style.color;
+            displayElement.style.color = '#ff9f0a';
+            setTimeout(() => displayElement.style.color = 'white', 500);
+        }
+
+        function toggleScientific() {
+            // Simplified scientific addition logic
+            const isScientific = document.querySelector('.btn-sci');
+            const grid = document.getElementById('calc-buttons');
+            
+            if (isScientific) {
+                // Return to normal
+                location.reload(); 
+            } else {
+                const sciButtons = [
+                    {label: 'sin', func: 'Math.sin'},
+                    {label: 'cos', func: 'Math.cos'},
+                    {label: 'tan', func: 'Math.tan'},
+                    {label: '√', func: 'Math.sqrt'}
+                ];
+                
+                sciButtons.forEach(btn => {
+                    const b = document.createElement('button');
+                    b.className = 'btn btn-dark btn-sci text-sm';
+                    b.innerText = btn.label;
+                    b.onclick = () => {
+                        currentInput = eval(`${btn.func}(${currentInput})`).toString();
+                        updateDisplay();
+                    };
+                    grid.insertBefore(b, grid.firstChild);
+                });
+                grid.style.gridTemplateColumns = 'repeat(5, 1fr)';
+            }
+        }
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
+            if (e.key === '.') appendNumber('.');
+            if (e.key === '+') setOperator('+');
+            if (e.key === '-') setOperator('-');
+            if (e.key === '*') setOperator('*');
+            if (e.key === '/') setOperator('/');
+            if (e.key === 'Enter' || e.key === '=') calculate();
+            if (e.key === 'Escape') clearDisplay();
+            if (e.key === 'Backspace') {
+                currentInput = currentInput.slice(0, -1);
+                if (currentInput === '' || currentInput === '-') currentInput = '0';
+                updateDisplay();
+            }
+        });
+
+    </script>
+</body>
+</html>
